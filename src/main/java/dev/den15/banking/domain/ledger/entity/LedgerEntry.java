@@ -1,6 +1,7 @@
 package dev.den15.banking.domain.ledger.entity;
 
 import dev.den15.banking.domain.account.entity.Account;
+import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.transaction.entity.Transaction;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -27,8 +28,9 @@ public class LedgerEntry {
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+    private Currency currency;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -41,7 +43,7 @@ public class LedgerEntry {
             Transaction transaction,
             Account account,
             BigDecimal amount,
-            String currency
+            Currency currency
     ) {
         this.transaction = transaction;
         this.account = account;
@@ -65,7 +67,7 @@ public class LedgerEntry {
         return amount;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 

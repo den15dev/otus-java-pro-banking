@@ -1,6 +1,7 @@
 package dev.den15.banking.domain.transaction.entity;
 
 import dev.den15.banking.domain.account.entity.Account;
+import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.transaction.enums.TransactionType;
 import dev.den15.banking.domain.transaction.enums.TransactionMethod;
 import dev.den15.banking.domain.transaction.enums.TransactionStatus;
@@ -50,8 +51,9 @@ public class Transaction {
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+    private Currency currency;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -80,7 +82,7 @@ public class Transaction {
             TransactionMethod method,
             String recipientIdentifier,
             BigDecimal amount,
-            String currency,
+            Currency currency,
             String paymentPurpose,
             Instant completedAt
     ) {
@@ -139,7 +141,7 @@ public class Transaction {
         return amount;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 

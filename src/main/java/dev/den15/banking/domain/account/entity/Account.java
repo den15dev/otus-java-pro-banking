@@ -1,6 +1,7 @@
 package dev.den15.banking.domain.account.entity;
 
 import dev.den15.banking.domain.account.enums.AccountStatus;
+import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.customer.entity.Customer;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -27,8 +28,9 @@ public class Account {
     @Column(name = "balance", nullable = false, precision = 12, scale = 2)
     private BigDecimal balance = BigDecimal.ZERO;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+    private Currency currency;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -48,7 +50,7 @@ public class Account {
     public Account(
             Customer customer,
             String number,
-            String currency
+            Currency currency
     ) {
         this.customer = customer;
         this.number = number;
@@ -71,7 +73,7 @@ public class Account {
         return balance;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 

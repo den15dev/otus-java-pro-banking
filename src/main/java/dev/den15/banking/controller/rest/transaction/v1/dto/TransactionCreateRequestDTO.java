@@ -1,0 +1,28 @@
+package dev.den15.banking.controller.rest.transaction.v1.dto;
+
+import dev.den15.banking.domain.common.enums.Currency;
+import dev.den15.banking.domain.transaction.enums.TransactionMethod;
+import dev.den15.banking.domain.transaction.enums.TransactionType;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+
+public record TransactionCreateRequestDTO(
+        @NotNull
+        TransactionType type,
+
+        TransactionMethod method,
+
+        @Size(max = 100)
+        String recipientIdentifier,
+
+        @NotNull
+        @Positive
+        @Digits(integer = 10, fraction = 2)
+        BigDecimal amount,
+
+        @NotNull
+        Currency currency,
+
+        @Size(max = 140)
+        String paymentPurpose
+) {}
