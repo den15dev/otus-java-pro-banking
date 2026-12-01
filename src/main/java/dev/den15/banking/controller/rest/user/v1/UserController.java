@@ -27,7 +27,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserShowResponseDTO> getUser(
+    public ResponseEntity<UserShowResponseDTO> showUser(
             @PathVariable
             Long id
     ) {

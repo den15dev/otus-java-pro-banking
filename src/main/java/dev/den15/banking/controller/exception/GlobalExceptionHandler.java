@@ -1,6 +1,8 @@
 package dev.den15.banking.controller.exception;
 
 import dev.den15.banking.domain.common.exception.DomainException;
+import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
+import dev.den15.banking.domain.customer.exception.PhoneAlreadyExistsException;
 import dev.den15.banking.domain.user.exception.EmailAlreadyExistsException;
 import dev.den15.banking.domain.user.exception.UserNotFoundException;
 import org.jspecify.annotations.NonNull;
@@ -34,26 +36,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 //    }
 
     @ExceptionHandler({
-            UserNotFoundException.class
+            UserNotFoundException.class,
+            CustomerNotFoundException.class
     })
     public ProblemDetail handleNotFound(DomainException ex) {
         return createProblem(HttpStatus.NOT_FOUND, ex);
     }
 
     @ExceptionHandler({
-            EmailAlreadyExistsException.class
+            EmailAlreadyExistsException.class,
+            PhoneAlreadyExistsException.class
     })
     public ProblemDetail handleConflict(DomainException ex) {
         return createProblem(HttpStatus.CONFLICT, ex);
     }
-
-//    @ExceptionHandler({
-//          EmailAlreadyExistsException.class,
-//          AccountBlockedException.class
-//    })
-//    public ProblemDetail handleUnprocessableContent(DomainException ex) {
-//        return createProblem(HttpStatus.UNPROCESSABLE_CONTENT, ex);
-//    }
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpectedException(Exception ex) {

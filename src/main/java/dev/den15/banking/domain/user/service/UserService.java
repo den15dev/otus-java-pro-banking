@@ -7,7 +7,6 @@ import dev.den15.banking.domain.user.entity.User;
 import dev.den15.banking.domain.user.exception.EmailAlreadyExistsException;
 import dev.den15.banking.domain.user.exception.UserNotFoundException;
 import dev.den15.banking.infrastructure.repository.UserRepository;
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +30,14 @@ public class UserService {
     }
 
     public UserCreateOutputDTO createUser(UserCreateInputDTO domainDTO) {
+        User savedUser = saveUser(domainDTO);
+
+        return new UserCreateOutputDTO(
+                savedUser.getId()
+        );
+    }
+
+    public User saveUser(UserCreateInputDTO domainDTO) {
         if (userRepository.existsByEmail(domainDTO.email())) {
             throw new EmailAlreadyExistsException();
         }
@@ -47,11 +54,7 @@ public class UserService {
                 domainDTO.lastName()
         );
 
-        User savedUser = userRepository.save(user);
-
-        return new UserCreateOutputDTO(
-                savedUser.getId()
-        );
+        return userRepository.save(user);
     }
 
     @Transactional
