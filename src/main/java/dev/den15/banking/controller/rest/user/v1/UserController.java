@@ -9,6 +9,8 @@ import dev.den15.banking.domain.user.dto.UserCreateOutputDTO;
 import dev.den15.banking.domain.user.dto.UserUpdateInputDTO;
 import dev.den15.banking.domain.user.entity.User;
 import dev.den15.banking.domain.user.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,10 @@ import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/users")
+@Tag(
+    name = "Users",
+    description = "CRUD пользователей."
+)
 public class UserController {
     private final UserService userService;
 
@@ -26,6 +32,9 @@ public class UserController {
         this.userService = userService;
     }
 
+    @Operation(
+        summary = "Получить пользователя по ID"
+    )
     @GetMapping("/{id}")
     public ResponseEntity<UserShowResponseDTO> showUser(
             @PathVariable
@@ -46,6 +55,9 @@ public class UserController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    @Operation(
+        summary = "Создать пользователя"
+    )
     @PostMapping()
     public ResponseEntity<UserCreateResponseDTO> createUser(
             @Valid @RequestBody
@@ -79,6 +91,9 @@ public class UserController {
                 .body(responseDTO);
     }
 
+    @Operation(
+        summary = "Редактировать данные пользователя"
+    )
     @PutMapping("/{id}")
     public ResponseEntity<Void> updateUser(
             @PathVariable
