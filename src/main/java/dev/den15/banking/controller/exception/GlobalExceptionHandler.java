@@ -1,5 +1,6 @@
 package dev.den15.banking.controller.exception;
 
+import dev.den15.banking.domain.auth.exception.InvalidCredentialsException;
 import dev.den15.banking.domain.common.exception.DomainException;
 import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
 import dev.den15.banking.domain.customer.exception.PhoneAlreadyExistsException;
@@ -10,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -18,22 +20,24 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.WebRequest;
+import tools.jackson.databind.exc.InvalidFormatException;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-//    @ExceptionHandler({
-//    })
-//    public ProblemDetail handleBadRequest(DomainException ex) {
-//        return createProblem(HttpStatus.BAD_REQUEST, ex);
-//    }
+
+    @ExceptionHandler({
+            InvalidCredentialsException.class
+    })
+    public ProblemDetail handleUnauthorized(DomainException ex) {
+        return createProblem(HttpStatus.UNAUTHORIZED, ex);
+    }
+
 
     @ExceptionHandler({
             UserNotFoundException.class,
@@ -43,6 +47,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return createProblem(HttpStatus.NOT_FOUND, ex);
     }
 
+
     @ExceptionHandler({
             EmailAlreadyExistsException.class,
             PhoneAlreadyExistsException.class
@@ -50,6 +55,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleConflict(DomainException ex) {
         return createProblem(HttpStatus.CONFLICT, ex);
     }
+
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpectedException(Exception ex) {
@@ -61,6 +67,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "An unexpected error occurred"
         );
     }
+
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -95,6 +102,53 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ex, problem, headers, status, request
         );
     }
+
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex,
+            @NonNull HttpHeaders headers,
+            @NonNull HttpStatusCode status,
+            @NonNull WebRequest request
+    ) {
+        if (ex.getCause() instanceof InvalidFormatException cause
+                && cause.getTargetType() != null
+                && cause.getTargetType().isEnum()) {
+
+            String field = cause.getPath().isEmpty()
+                    ? "value"
+                    : cause.getPath().getLast().getPropertyName();
+
+            String allowedValues = Arrays.stream(
+                            cause.getTargetType().getEnumConstants()
+                    )
+                    .map(value -> ((Enum<?>) value).name())
+                    .collect(Collectors.joining(", "));
+
+            String message = "Invalid %s. Allowed values: %s"
+                    .formatted(field, allowedValues);
+
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    status,
+                    "Request validation failed"
+            );
+
+            problem.setTitle("Validation Error");
+            problem.setProperty("code", "VALIDATION_FAILED");
+            problem.setProperty("errors", Map.of(
+                    field, List.of(message)
+            ));
+
+            return handleExceptionInternal(
+                    ex, problem, headers, status, request
+            );
+        }
+
+        return super.handleHttpMessageNotReadable(
+                ex, headers, status, request
+        );
+    }
+
 
     private ProblemDetail createProblem(
             HttpStatus status,

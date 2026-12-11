@@ -12,4 +12,6 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
     Optional<Customer> findWithUserById(Long id);
 
     boolean existsByPhone(String phone);
+
+    Optional<Customer> findByUser_Id(Long userId);
 }
