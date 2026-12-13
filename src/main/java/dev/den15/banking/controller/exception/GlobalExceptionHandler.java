@@ -1,5 +1,6 @@
 package dev.den15.banking.controller.exception;
 
+import dev.den15.banking.domain.account.exception.AccountAlreadyExistsException;
 import dev.den15.banking.domain.account.exception.AccountNotFoundException;
 import dev.den15.banking.domain.auth.exception.InvalidCredentialsException;
 import dev.den15.banking.domain.common.exception.DomainException;
@@ -52,7 +53,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({
             EmailAlreadyExistsException.class,
-            PhoneAlreadyExistsException.class
+            PhoneAlreadyExistsException.class,
+            AccountAlreadyExistsException.class
     })
     public ProblemDetail handleConflict(DomainException ex) {
         return createProblem(HttpStatus.CONFLICT, ex);

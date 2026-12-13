@@ -3,6 +3,7 @@ package dev.den15.banking.domain.account.service;
 import dev.den15.banking.domain.account.dto.AccountCreateInputDTO;
 import dev.den15.banking.domain.account.dto.AccountCreateOutputDTO;
 import dev.den15.banking.domain.account.entity.Account;
+import dev.den15.banking.domain.account.exception.AccountAlreadyExistsException;
 import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.customer.entity.Customer;
 import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
@@ -39,6 +40,13 @@ public class AccountService {
     public AccountCreateOutputDTO createAccount(AccountCreateInputDTO domainDTO) {
         Customer customer = customerRepository.findById(domainDTO.customerId())
                 .orElseThrow(() -> new CustomerNotFoundException(domainDTO.customerId()));
+
+        if (accountRepository.existsByCustomerIdAndCurrency(
+                domainDTO.customerId(),
+                domainDTO.currency()
+        )) {
+            throw new AccountAlreadyExistsException(domainDTO.currency());
+        }
 
         String number = generateAccountNumber(domainDTO.currency());
 
