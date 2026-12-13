@@ -1,0 +1,15 @@
+package dev.den15.banking.controller.rest.transaction.v1.dto;
+
+import dev.den15.banking.domain.common.enums.Currency;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+
+public record DepositRequestDTO(
+        @NotNull
+        @Positive
+        @Digits(integer = 10, fraction = 2)
+        BigDecimal amount,
+
+        @NotNull
+        Currency currency
+) {}

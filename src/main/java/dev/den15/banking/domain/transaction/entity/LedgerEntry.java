@@ -1,8 +1,7 @@
-package dev.den15.banking.domain.ledger.entity;
+package dev.den15.banking.domain.transaction.entity;
 
 import dev.den15.banking.domain.account.entity.Account;
 import dev.den15.banking.domain.common.enums.Currency;
-import dev.den15.banking.domain.transaction.entity.Transaction;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 

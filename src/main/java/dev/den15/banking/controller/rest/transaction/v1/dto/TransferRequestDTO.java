@@ -2,14 +2,14 @@ package dev.den15.banking.controller.rest.transaction.v1.dto;
 
 import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.transaction.enums.TransactionMethod;
-import dev.den15.banking.domain.transaction.enums.TransactionType;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
 
-public record TransactionCreateRequestDTO(
-        @NotNull
-        TransactionType type,
-
+public record TransferRequestDTO(
         TransactionMethod method,
 
         @Size(max = 100)

@@ -2,6 +2,7 @@ package dev.den15.banking.domain.transaction.entity;
 
 import dev.den15.banking.domain.account.entity.Account;
 import dev.den15.banking.domain.common.enums.Currency;
+import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.enums.TransactionType;
 import dev.den15.banking.domain.transaction.enums.TransactionMethod;
 import dev.den15.banking.domain.transaction.enums.TransactionStatus;
@@ -59,15 +60,16 @@ public class Transaction {
     @Column(name = "status", nullable = false, length = 20)
     private TransactionStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "decline_reason", length = 50)
+    private TransactionDeclineReason declineReason;
+
     @Column(name = "payment_purpose", length = 140)
     private String paymentPurpose;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
-
-    @Column(name = "completed_at")
-    private Instant completedAt;
 
     protected Transaction() {
     }
@@ -83,8 +85,9 @@ public class Transaction {
             String recipientIdentifier,
             BigDecimal amount,
             Currency currency,
-            String paymentPurpose,
-            Instant completedAt
+            TransactionStatus status,
+            TransactionDeclineReason declineReason,
+            String paymentPurpose
     ) {
         this.publicId = publicId;
         this.requestHash = requestHash;
@@ -96,9 +99,9 @@ public class Transaction {
         this.recipientIdentifier = recipientIdentifier;
         this.amount = amount;
         this.currency = currency;
-        this.status = TransactionStatus.PENDING;
+        this.status = status;
+        this.declineReason = declineReason;
         this.paymentPurpose = paymentPurpose;
-        this.completedAt = completedAt;
     }
 
     public Long getId() {
@@ -149,36 +152,15 @@ public class Transaction {
         return status;
     }
 
+    public TransactionDeclineReason getDeclineReason() {
+        return declineReason;
+    }
+
     public String getPaymentPurpose() {
         return paymentPurpose;
     }
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public Instant getCompletedAt() {
-        return completedAt;
-    }
-
-
-    public void complete() {
-        this.status = TransactionStatus.COMPLETED;
-        this.completedAt = Instant.now();
-    }
-
-    public void decline() {
-        this.status = TransactionStatus.DECLINED;
-        this.completedAt = Instant.now();
-    }
-
-    public void fail() {
-        this.status = TransactionStatus.FAILED;
-        this.completedAt = Instant.now();
-    }
-
-    public void cancel() {
-        this.status = TransactionStatus.CANCELLED;
-        this.completedAt = Instant.now();
     }
 }

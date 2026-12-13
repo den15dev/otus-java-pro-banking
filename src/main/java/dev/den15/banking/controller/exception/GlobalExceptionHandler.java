@@ -1,11 +1,13 @@
 package dev.den15.banking.controller.exception;
 
 import dev.den15.banking.domain.account.exception.AccountAlreadyExistsException;
+import dev.den15.banking.domain.account.exception.AccountIsNotActiveException;
 import dev.den15.banking.domain.account.exception.AccountNotFoundException;
 import dev.den15.banking.domain.auth.exception.InvalidCredentialsException;
 import dev.den15.banking.domain.common.exception.DomainException;
 import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
 import dev.den15.banking.domain.customer.exception.PhoneAlreadyExistsException;
+import dev.den15.banking.domain.transaction.exception.IdempotencyKeyUsedException;
 import dev.den15.banking.domain.user.exception.EmailAlreadyExistsException;
 import dev.den15.banking.domain.user.exception.UserNotFoundException;
 import org.jspecify.annotations.NonNull;
@@ -54,7 +56,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({
             EmailAlreadyExistsException.class,
             PhoneAlreadyExistsException.class,
-            AccountAlreadyExistsException.class
+            AccountAlreadyExistsException.class,
+            IdempotencyKeyUsedException.class,
+            AccountIsNotActiveException.class
     })
     public ProblemDetail handleConflict(DomainException ex) {
         return createProblem(HttpStatus.CONFLICT, ex);
