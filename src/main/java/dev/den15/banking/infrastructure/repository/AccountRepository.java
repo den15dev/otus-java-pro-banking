@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
@@ -17,4 +18,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     long getNextAccountNumber();
 
     List<Account> findByCustomerId(Long customerId);
+
+    Optional<Account> findByIdAndCustomerId(
+            Long id,
+            Long customerId
+    );
 }

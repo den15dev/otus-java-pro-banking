@@ -29,7 +29,7 @@ public class AccountService {
 
 
     public List<Account> findAccounts(Long customerId) {
-        Customer customer = customerRepository.findById(customerId)
+        customerRepository.findById(customerId)
                 .orElseThrow(() -> new CustomerNotFoundException(customerId));
 
         return accountRepository.findByCustomerId(customerId);

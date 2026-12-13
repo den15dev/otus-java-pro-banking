@@ -1,5 +1,6 @@
 package dev.den15.banking.controller.exception;
 
+import dev.den15.banking.domain.account.exception.AccountNotFoundException;
 import dev.den15.banking.domain.auth.exception.InvalidCredentialsException;
 import dev.den15.banking.domain.common.exception.DomainException;
 import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
@@ -41,7 +42,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({
             UserNotFoundException.class,
-            CustomerNotFoundException.class
+            CustomerNotFoundException.class,
+            AccountNotFoundException.class
     })
     public ProblemDetail handleNotFound(DomainException ex) {
         return createProblem(HttpStatus.NOT_FOUND, ex);
