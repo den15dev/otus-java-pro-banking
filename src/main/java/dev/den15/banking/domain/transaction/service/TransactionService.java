@@ -3,11 +3,12 @@ package dev.den15.banking.domain.transaction.service;
 import com.github.f4b6a3.ulid.UlidCreator;
 import dev.den15.banking.domain.account.entity.Account;
 import dev.den15.banking.domain.account.enums.AccountStatus;
-import dev.den15.banking.domain.account.exception.AccountIsNotActiveException;
 import dev.den15.banking.domain.account.exception.AccountNotFoundException;
 import dev.den15.banking.domain.common.enums.Currency;
+import dev.den15.banking.domain.common.validation.AmountValidator;
 import dev.den15.banking.domain.transaction.entity.LedgerEntry;
 import dev.den15.banking.domain.transaction.entity.Transaction;
+import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.enums.TransactionStatus;
 import dev.den15.banking.domain.transaction.enums.TransactionType;
 import dev.den15.banking.domain.transaction.exception.IdempotencyKeyUsedException;
@@ -52,6 +53,9 @@ public class TransactionService {
             Currency currency,
             UUID idempotencyKey
     ) {
+        AmountValidator.validate(amount);
+        amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+
         // Находим и блокируем счёт клиента
         Account toAccount = accountRepository
                 .findForUpdateByCustomerIdAndCurrency(customerId, currency)
@@ -61,9 +65,12 @@ public class TransactionService {
                 .findByIdempotencyKey(idempotencyKey)
                 .orElse(null);
 
-        String requestHash = calculateRequestHash(
-                customerId, amount, currency
-        );
+        String requestData = TransactionType.DEPOSIT + ":"
+                + customerId + ":"
+                + amount.toPlainString() + ":"
+                + currency.name();
+
+        String requestHash = calculateRequestHash(requestData);
 
         if (existingTransaction != null) {
             if (!existingTransaction.getRequestHash().equals(requestHash)) {
@@ -73,16 +80,9 @@ public class TransactionService {
             return existingTransaction;
         }
 
-        if (toAccount.getStatus() != AccountStatus.ACTIVE) {
-            throw new AccountIsNotActiveException();
-        }
-
-        BigDecimal newBalance = toAccount.getBalance().add(amount);
-        toAccount.setBalance(newBalance);
-
         String publicId = UlidCreator.getUlid().toString();
 
-        Transaction savedTransaction = new Transaction(
+        Transaction transaction = new Transaction(
                 publicId,
                 requestHash,
                 idempotencyKey,
@@ -98,7 +98,23 @@ public class TransactionService {
                 null
         );
 
-        savedTransaction = transactionRepository.save(savedTransaction);
+        if (toAccount.getStatus() != AccountStatus.ACTIVE) {
+            TransactionDeclineReason declineReason = resolveDeclineReason(toAccount.getStatus());
+
+            transaction.decline(declineReason);
+
+            return transactionRepository.save(transaction);
+        }
+
+        if (!toAccount.canCredit(amount)) {
+            transaction.decline(TransactionDeclineReason.LIMIT_EXCEEDED);
+
+            return transactionRepository.save(transaction);
+        }
+
+        toAccount.credit(amount);
+
+        Transaction savedTransaction = transactionRepository.save(transaction);
 
         LedgerEntry entry = new LedgerEntry(
                 savedTransaction,
@@ -113,16 +129,101 @@ public class TransactionService {
     }
 
 
-    private String calculateRequestHash(
+    @Transactional
+    public Transaction withdraw(
             Long customerId,
             BigDecimal amount,
-            Currency currency
+            Currency currency,
+            UUID idempotencyKey
     ) {
-        String data = "DEPOSIT:"
+        AmountValidator.validate(amount);
+        amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+
+        // Находим и блокируем счёт клиента
+        Account fromAccount = accountRepository
+                .findForUpdateByCustomerIdAndCurrency(customerId, currency)
+                .orElseThrow(() -> new AccountNotFoundException(currency));
+
+        Transaction existingTransaction = transactionRepository
+                .findByIdempotencyKey(idempotencyKey)
+                .orElse(null);
+
+        String requestData = TransactionType.WITHDRAWAL + ":"
                 + customerId + ":"
-                + amount.setScale(2, RoundingMode.UNNECESSARY).toPlainString() + ":"
+                + amount.toPlainString() + ":"
                 + currency.name();
 
+        String requestHash = calculateRequestHash(requestData);
+
+        if (existingTransaction != null) {
+            if (!existingTransaction.getRequestHash().equals(requestHash)) {
+                throw new IdempotencyKeyUsedException();
+            }
+
+            return existingTransaction;
+        }
+
+        String publicId = UlidCreator.getUlid().toString();
+
+        Transaction transaction = new Transaction(
+                publicId,
+                requestHash,
+                idempotencyKey,
+                fromAccount,
+                null,
+                TransactionType.WITHDRAWAL,
+                null,
+                null,
+                amount,
+                currency,
+                TransactionStatus.COMPLETED,
+                null,
+                null
+        );
+
+        if (fromAccount.getStatus() != AccountStatus.ACTIVE) {
+            TransactionDeclineReason declineReason = resolveDeclineReason(fromAccount.getStatus());
+
+            transaction.decline(declineReason);
+
+            return transactionRepository.save(transaction);
+        }
+
+        if (!fromAccount.canDebit(amount)) {
+            transaction.decline(TransactionDeclineReason.INSUFFICIENT_FUNDS);
+
+            return transactionRepository.save(transaction);
+        }
+
+        fromAccount.debit(amount);
+
+        Transaction savedTransaction = transactionRepository.save(transaction);
+
+        LedgerEntry entry = new LedgerEntry(
+                savedTransaction,
+                fromAccount,
+                amount.negate(),
+                currency
+        );
+
+        ledgerEntryRepository.save(entry);
+
+        return savedTransaction;
+    }
+
+
+    private TransactionDeclineReason resolveDeclineReason(AccountStatus status) {
+        return switch (status) {
+            case BLOCKED -> TransactionDeclineReason.ACCOUNT_BLOCKED;
+            case CLOSED -> TransactionDeclineReason.ACCOUNT_CLOSED;
+            case ACTIVE -> throw new IllegalArgumentException(
+                    "Active account has no decline reason"
+            );
+        };
+    }
+
+
+    private String calculateRequestHash(String data) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
 

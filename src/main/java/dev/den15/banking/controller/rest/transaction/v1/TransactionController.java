@@ -2,9 +2,9 @@ package dev.den15.banking.controller.rest.transaction.v1;
 
 import dev.den15.banking.controller.rest.transaction.v1.dto.DepositRequestDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.TransactionResponseDTO;
-import dev.den15.banking.controller.rest.transaction.v1.dto.TransferRequestDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.WithdrawalRequestDTO;
 import dev.den15.banking.domain.transaction.entity.Transaction;
+import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,7 +16,6 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -63,30 +62,13 @@ public class TransactionController {
                 idempotencyKey
         );
 
-        TransactionResponseDTO responseDTO = new TransactionResponseDTO(
-                transaction.getPublicId(),
-                transaction.getType(),
-                transaction.getFromAccount() != null
-                        ? transaction.getFromAccount().getNumber()
-                        : null,
-                transaction.getToAccount() != null
-                        ? transaction.getToAccount().getNumber()
-                        : null,
-                transaction.getAmount(),
-                transaction.getCurrency(),
-                transaction.getStatus(),
-                transaction.getDeclineReason(),
-                null,
-                transaction.getCreatedAt()
-        );
-
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(responseDTO);
+                .body(getDTO(transaction));
     }
 
 
-/*
+
     @Operation(
             summary = "Вывод средств"
     )
@@ -94,13 +76,33 @@ public class TransactionController {
     public ResponseEntity<TransactionResponseDTO> withdraw(
             @AuthenticationPrincipal
             Jwt jwt,
+            @RequestHeader("Idempotency-Key")
+            UUID idempotencyKey,
             @Valid @RequestBody
             WithdrawalRequestDTO requestDTO
     ) {
-        // ...
+        Long customerId = jwt.getClaim("customerId");
+
+        if (customerId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Customer profile required"
+            );
+        }
+
+        Transaction transaction = transactionService.withdraw(
+                customerId,
+                requestDTO.amount(),
+                requestDTO.currency(),
+                idempotencyKey
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(getDTO(transaction));
     }
 
-
+/*
     @Operation(
             summary = "Перевод другому клиенту"
     )
@@ -140,4 +142,26 @@ public class TransactionController {
         // ...
     }
 */
+
+
+    private TransactionResponseDTO getDTO(Transaction transaction) {
+        TransactionDeclineReason declineReason = transaction.getDeclineReason();
+
+        return new TransactionResponseDTO(
+                transaction.getPublicId(),
+                transaction.getType(),
+                transaction.getFromAccount() != null
+                        ? transaction.getFromAccount().getNumber()
+                        : null,
+                transaction.getToAccount() != null
+                        ? transaction.getToAccount().getNumber()
+                        : null,
+                transaction.getAmount(),
+                transaction.getCurrency(),
+                transaction.getStatus(),
+                declineReason,
+                declineReason != null ? declineReason.getMessage() : null,
+                transaction.getCreatedAt()
+        );
+    }
 }

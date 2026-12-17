@@ -11,6 +11,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -162,5 +163,11 @@ public class Transaction {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+
+    public void decline(TransactionDeclineReason reason) {
+        this.status = TransactionStatus.DECLINED;
+        this.declineReason = Objects.requireNonNull(reason);
     }
 }

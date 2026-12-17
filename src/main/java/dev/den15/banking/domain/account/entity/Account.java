@@ -1,7 +1,10 @@
 package dev.den15.banking.domain.account.entity;
 
 import dev.den15.banking.domain.account.enums.AccountStatus;
+import dev.den15.banking.domain.account.exception.BalanceLimitExceededException;
+import dev.den15.banking.domain.account.exception.InsufficientFundsException;
 import dev.den15.banking.domain.common.enums.Currency;
+import dev.den15.banking.domain.common.validation.AmountValidator;
 import dev.den15.banking.domain.customer.entity.Customer;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -43,6 +46,8 @@ public class Account {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    private static final BigDecimal MAX_BALANCE = new BigDecimal("9000000000.00");
 
     protected Account() {
     }
@@ -95,6 +100,38 @@ public class Account {
 
     public void setStatus(AccountStatus status) {
         this.status = status;
+    }
+
+
+    public boolean canDebit(BigDecimal amount) {
+        return balance.compareTo(amount) >= 0;
+    }
+
+
+    public boolean canCredit(BigDecimal amount) {
+        return balance.add(amount).compareTo(MAX_BALANCE) <= 0;
+    }
+
+
+    public void debit(BigDecimal amount) {
+        AmountValidator.validate(amount);
+
+        if (!canDebit(amount)) {
+            throw new InsufficientFundsException();
+        }
+
+        this.balance = this.balance.subtract(amount);
+    }
+
+
+    public void credit(BigDecimal amount) {
+        AmountValidator.validate(amount);
+
+        if (!canCredit(amount)) {
+            throw new BalanceLimitExceededException();
+        }
+
+        this.balance = this.balance.add(amount);
     }
 }
 

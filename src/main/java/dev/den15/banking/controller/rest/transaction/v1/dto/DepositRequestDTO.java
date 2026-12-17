@@ -1,7 +1,10 @@
 package dev.den15.banking.controller.rest.transaction.v1.dto;
 
 import dev.den15.banking.domain.common.enums.Currency;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 import java.math.BigDecimal;
 
 public record DepositRequestDTO(
