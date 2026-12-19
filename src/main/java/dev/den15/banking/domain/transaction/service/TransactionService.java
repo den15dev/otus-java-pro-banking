@@ -6,12 +6,15 @@ import dev.den15.banking.domain.account.enums.AccountStatus;
 import dev.den15.banking.domain.account.exception.AccountNotFoundException;
 import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.common.validation.AmountValidator;
+import dev.den15.banking.domain.transaction.dto.TransferInputDTO;
 import dev.den15.banking.domain.transaction.entity.LedgerEntry;
 import dev.den15.banking.domain.transaction.entity.Transaction;
 import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
+import dev.den15.banking.domain.transaction.enums.TransactionMethod;
 import dev.den15.banking.domain.transaction.enums.TransactionStatus;
 import dev.den15.banking.domain.transaction.enums.TransactionType;
 import dev.den15.banking.domain.transaction.exception.IdempotencyKeyUsedException;
+import dev.den15.banking.domain.transaction.exception.TransferToSameAccountException;
 import dev.den15.banking.infrastructure.repository.AccountRepository;
 import dev.den15.banking.infrastructure.repository.LedgerEntryRepository;
 import dev.den15.banking.infrastructure.repository.TransactionRepository;
@@ -209,6 +212,206 @@ public class TransactionService {
         ledgerEntryRepository.save(entry);
 
         return savedTransaction;
+    }
+
+
+    @Transactional
+    public Transaction transfer(TransferInputDTO inputDTO) {
+        AmountValidator.validate(inputDTO.amount());
+        BigDecimal amount = inputDTO.amount().setScale(2, RoundingMode.UNNECESSARY);
+
+        // Находим ID счёта отправителя
+        Long fromAccountId = accountRepository
+                .findIdByCustomerIdAndCurrency(
+                        inputDTO.customerId(),
+                        inputDTO.currency()
+                )
+                .orElseThrow(() -> new AccountNotFoundException(inputDTO.currency()));
+
+        // Находим ID счёта получателя
+        Long toAccountId = findRecipientAccountId(
+                inputDTO.method(),
+                inputDTO.recipientIdentifier(),
+                inputDTO.currency()
+        );
+
+        // Проверяем, что счета разные
+        if (fromAccountId.equals(toAccountId)) {
+            throw new TransferToSameAccountException();
+        }
+
+        // Определяем порядок блокировки
+        Long firstId = Math.min(fromAccountId, toAccountId);
+        Long secondId = Math.max(fromAccountId, toAccountId);
+
+        // Блокируем счета строго по возрастанию ID,
+        // чтобы избежать взаимную блокировку
+        Account firstAccount = accountRepository
+                .findForUpdateById(firstId)
+                .orElseThrow(() -> new AccountNotFoundException(firstId));
+
+        Account secondAccount = accountRepository
+                .findForUpdateById(secondId)
+                .orElseThrow(() -> new AccountNotFoundException(secondId));
+
+        // Определяем, какой счёт является отправителем,
+        // а какой — получателем
+        Account fromAccount = firstAccount.getId().equals(fromAccountId)
+                ? firstAccount
+                : secondAccount;
+
+        Account toAccount = firstAccount.getId().equals(toAccountId)
+                ? firstAccount
+                : secondAccount;
+
+        // Проверяем, не является ли эта транзакция повторной
+        Transaction existingTransaction = transactionRepository
+                .findByIdempotencyKey(inputDTO.idempotencyKey())
+                .orElse(null);
+
+        String requestData = TransactionType.TRANSFER + ":"
+                + inputDTO.customerId() + ":"
+                + inputDTO.method() + ":"
+                + inputDTO.recipientIdentifier() + ":"
+                + amount.toPlainString() + ":"
+                + inputDTO.currency().name() + ":"
+                + inputDTO.paymentPurpose();
+
+        String requestHash = calculateRequestHash(requestData);
+
+        if (existingTransaction != null) {
+            if (!existingTransaction.getRequestHash().equals(requestHash)) {
+                throw new IdempotencyKeyUsedException();
+            }
+
+            return existingTransaction;
+        }
+
+        // Создаём транзакцию
+        String publicId = UlidCreator.getUlid().toString();
+
+        Transaction transaction = new Transaction(
+                publicId,
+                requestHash,
+                inputDTO.idempotencyKey(),
+                fromAccount,
+                toAccount,
+                TransactionType.TRANSFER,
+                inputDTO.method(),
+                inputDTO.recipientIdentifier(),
+                amount,
+                inputDTO.currency(),
+                TransactionStatus.COMPLETED,
+                null,
+                inputDTO.paymentPurpose()
+        );
+
+        // Проверка, что валюта счетов совпадает
+        if (fromAccount.getCurrency() != toAccount.getCurrency()) {
+            transaction.decline(TransactionDeclineReason.CURRENCY_MISMATCH);
+
+            return transactionRepository.save(transaction);
+        }
+
+        // Проверка, что счёт отправителя активен
+        if (fromAccount.getStatus() != AccountStatus.ACTIVE) {
+            TransactionDeclineReason declineReason = resolveDeclineReason(fromAccount.getStatus());
+
+            transaction.decline(declineReason);
+
+            return transactionRepository.save(transaction);
+        }
+
+        // Проверка, что на счёте отправителя достаточно средств
+        if (!fromAccount.canDebit(amount)) {
+            transaction.decline(TransactionDeclineReason.INSUFFICIENT_FUNDS);
+
+            return transactionRepository.save(transaction);
+        }
+
+        // Проверка, что счёт получателя активен
+        if (toAccount.getStatus() != AccountStatus.ACTIVE) {
+            TransactionDeclineReason declineReason = resolveDeclineReason(toAccount.getStatus());
+
+            transaction.decline(declineReason);
+
+            return transactionRepository.save(transaction);
+        }
+
+        // Проверка, что на счёте получателя
+        // не будет превышен лимит средств
+        if (!toAccount.canCredit(amount)) {
+            transaction.decline(TransactionDeclineReason.LIMIT_EXCEEDED);
+
+            return transactionRepository.save(transaction);
+        }
+
+        // Выполняем списывание и зачисление
+        fromAccount.debit(amount);
+        toAccount.credit(amount);
+
+        Transaction savedTransaction = transactionRepository.save(transaction);
+
+        LedgerEntry senderEntry = new LedgerEntry(
+                savedTransaction,
+                fromAccount,
+                amount.negate(),
+                inputDTO.currency()
+        );
+
+        LedgerEntry recipientEntry = new LedgerEntry(
+                savedTransaction,
+                toAccount,
+                amount,
+                inputDTO.currency()
+        );
+
+        ledgerEntryRepository.save(senderEntry);
+        ledgerEntryRepository.save(recipientEntry);
+
+        return savedTransaction;
+    }
+
+
+    private Long findRecipientAccountId(
+            TransactionMethod method,
+            String recipientIdentifier,
+            Currency currency
+    ) {
+        return switch(method) {
+            case ACCOUNT -> accountRepository
+                    .findIdByNumber(recipientIdentifier)
+                    .orElseThrow(() ->
+                            new AccountNotFoundException(
+                                    method,
+                                    recipientIdentifier,
+                                    currency
+                            )
+                    );
+
+            case CARD -> accountRepository
+                    .findIdByCardNumber(recipientIdentifier)
+                    .orElseThrow(() ->
+                            new AccountNotFoundException(
+                                    method,
+                                    recipientIdentifier,
+                                    currency
+                            )
+                    );
+
+            case PHONE -> accountRepository
+                    .findIdByPhoneAndCurrency(
+                            recipientIdentifier,
+                            currency
+                    )
+                    .orElseThrow(() ->
+                            new AccountNotFoundException(
+                                    method,
+                                    recipientIdentifier,
+                                    currency
+                            )
+                    );
+        };
     }
 
 

@@ -2,7 +2,9 @@ package dev.den15.banking.controller.rest.transaction.v1;
 
 import dev.den15.banking.controller.rest.transaction.v1.dto.DepositRequestDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.TransactionResponseDTO;
+import dev.den15.banking.controller.rest.transaction.v1.dto.TransferRequestDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.WithdrawalRequestDTO;
+import dev.den15.banking.domain.transaction.dto.TransferInputDTO;
 import dev.den15.banking.domain.transaction.entity.Transaction;
 import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.service.TransactionService;
@@ -64,7 +66,7 @@ public class TransactionController {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(getDTO(transaction));
+                .body(toResponseDTO(transaction));
     }
 
 
@@ -99,10 +101,10 @@ public class TransactionController {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(getDTO(transaction));
+                .body(toResponseDTO(transaction));
     }
 
-/*
+
     @Operation(
             summary = "Перевод другому клиенту"
     )
@@ -110,13 +112,38 @@ public class TransactionController {
     public ResponseEntity<TransactionResponseDTO> transfer(
             @AuthenticationPrincipal
             Jwt jwt,
+            @RequestHeader("Idempotency-Key")
+            UUID idempotencyKey,
             @Valid @RequestBody
             TransferRequestDTO requestDTO
     ) {
-        // ...
+        Long customerId = jwt.getClaim("customerId");
+
+        if (customerId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Customer profile required"
+            );
+        }
+
+        TransferInputDTO inputDTO = new TransferInputDTO(
+                customerId,
+                idempotencyKey,
+                requestDTO.method(),
+                requestDTO.recipientIdentifier(),
+                requestDTO.amount(),
+                requestDTO.currency(),
+                requestDTO.paymentPurpose()
+        );
+
+        Transaction transaction = transactionService.transfer(inputDTO);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(toResponseDTO(transaction));
     }
 
-
+/*
     @Operation(
             summary = "Просмотр транзакции по её публичному ID"
     )
@@ -127,10 +154,17 @@ public class TransactionController {
             @PathVariable
             Long publicId
     ) {
-        // ...
+        Long customerId = jwt.getClaim("customerId");
+
+        if (customerId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Customer profile required"
+            );
+        }
     }
-
-
+*/
+/*
     @Operation(
             summary = "Просмотр транзакций клиента"
     )
@@ -144,18 +178,20 @@ public class TransactionController {
 */
 
 
-    private TransactionResponseDTO getDTO(Transaction transaction) {
+    private TransactionResponseDTO toResponseDTO(Transaction transaction) {
         TransactionDeclineReason declineReason = transaction.getDeclineReason();
 
         return new TransactionResponseDTO(
                 transaction.getPublicId(),
-                transaction.getType(),
                 transaction.getFromAccount() != null
                         ? transaction.getFromAccount().getNumber()
                         : null,
                 transaction.getToAccount() != null
                         ? transaction.getToAccount().getNumber()
                         : null,
+                transaction.getType(),
+                transaction.getMethod(),
+                transaction.getRecipientIdentifier(),
                 transaction.getAmount(),
                 transaction.getCurrency(),
                 transaction.getStatus(),

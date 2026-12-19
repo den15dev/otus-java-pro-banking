@@ -9,6 +9,7 @@ import dev.den15.banking.domain.common.exception.InvalidAmountException;
 import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
 import dev.den15.banking.domain.customer.exception.PhoneAlreadyExistsException;
 import dev.den15.banking.domain.transaction.exception.IdempotencyKeyUsedException;
+import dev.den15.banking.domain.transaction.exception.TransferToSameAccountException;
 import dev.den15.banking.domain.user.exception.EmailAlreadyExistsException;
 import dev.den15.banking.domain.user.exception.UserNotFoundException;
 import org.jspecify.annotations.NonNull;
@@ -67,7 +68,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             PhoneAlreadyExistsException.class,
             AccountAlreadyExistsException.class,
             IdempotencyKeyUsedException.class,
-            InsufficientFundsException.class
+            InsufficientFundsException.class,
+            TransferToSameAccountException.class
     })
     public ProblemDetail handleConflict(DomainException ex) {
         return createProblem(HttpStatus.CONFLICT, ex);
