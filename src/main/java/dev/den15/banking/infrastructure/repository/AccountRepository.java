@@ -2,6 +2,7 @@ package dev.den15.banking.infrastructure.repository;
 
 import dev.den15.banking.domain.account.entity.Account;
 import dev.den15.banking.domain.common.enums.Currency;
+import dev.den15.banking.domain.transaction.entity.Recipient;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -85,4 +86,20 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findForUpdateById(Long id);
+
+
+    @Query("""
+        SELECT new dev.den15.banking.domain.transaction.entity.Recipient(
+                u.firstName,
+                u.middleName,
+                u.lastName
+            )
+        FROM Account a
+        JOIN a.customer c
+        JOIN c.user u
+        WHERE a.id = :accountId
+        """)
+    Recipient findRecipientByAccountId(
+            @Param("accountId") Long accountId
+    );
 }

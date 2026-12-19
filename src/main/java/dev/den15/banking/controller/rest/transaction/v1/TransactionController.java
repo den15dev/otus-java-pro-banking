@@ -4,9 +4,9 @@ import dev.den15.banking.controller.rest.transaction.v1.dto.DepositRequestDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.TransactionResponseDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.TransferRequestDTO;
 import dev.den15.banking.controller.rest.transaction.v1.dto.WithdrawalRequestDTO;
+import dev.den15.banking.controller.rest.transaction.v1.mapper.TransactionResponseMapper;
 import dev.den15.banking.domain.transaction.dto.TransferInputDTO;
 import dev.den15.banking.domain.transaction.entity.Transaction;
-import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,9 +64,12 @@ public class TransactionController {
                 idempotencyKey
         );
 
+        TransactionResponseDTO responseDTO = TransactionResponseMapper
+                .toResponseDTO(transaction);
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(toResponseDTO(transaction));
+                .body(responseDTO);
     }
 
 
@@ -99,9 +102,12 @@ public class TransactionController {
                 idempotencyKey
         );
 
+        TransactionResponseDTO responseDTO = TransactionResponseMapper
+                .toResponseDTO(transaction);
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(toResponseDTO(transaction));
+                .body(responseDTO);
     }
 
 
@@ -138,9 +144,12 @@ public class TransactionController {
 
         Transaction transaction = transactionService.transfer(inputDTO);
 
+        TransactionResponseDTO responseDTO = TransactionResponseMapper
+                .toResponseDTO(transaction);
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(toResponseDTO(transaction));
+                .body(responseDTO);
     }
 
 /*
@@ -176,28 +185,4 @@ public class TransactionController {
         // ...
     }
 */
-
-
-    private TransactionResponseDTO toResponseDTO(Transaction transaction) {
-        TransactionDeclineReason declineReason = transaction.getDeclineReason();
-
-        return new TransactionResponseDTO(
-                transaction.getPublicId(),
-                transaction.getFromAccount() != null
-                        ? transaction.getFromAccount().getNumber()
-                        : null,
-                transaction.getToAccount() != null
-                        ? transaction.getToAccount().getNumber()
-                        : null,
-                transaction.getType(),
-                transaction.getMethod(),
-                transaction.getRecipientIdentifier(),
-                transaction.getAmount(),
-                transaction.getCurrency(),
-                transaction.getStatus(),
-                declineReason,
-                declineReason != null ? declineReason.getMessage() : null,
-                transaction.getCreatedAt()
-        );
-    }
 }

@@ -8,6 +8,7 @@ import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.common.validation.AmountValidator;
 import dev.den15.banking.domain.transaction.dto.TransferInputDTO;
 import dev.den15.banking.domain.transaction.entity.LedgerEntry;
+import dev.den15.banking.domain.transaction.entity.Recipient;
 import dev.den15.banking.domain.transaction.entity.Transaction;
 import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.enums.TransactionMethod;
@@ -28,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -83,6 +85,9 @@ public class TransactionService {
             return existingTransaction;
         }
 
+        Recipient recipient = accountRepository
+                .findRecipientByAccountId(toAccount.getId());
+
         String publicId = UlidCreator.getUlid().toString();
 
         Transaction transaction = new Transaction(
@@ -94,6 +99,7 @@ public class TransactionService {
                 TransactionType.DEPOSIT,
                 null,
                 null,
+                recipient,
                 amount,
                 currency,
                 TransactionStatus.COMPLETED,
@@ -175,6 +181,7 @@ public class TransactionService {
                 fromAccount,
                 null,
                 TransactionType.WITHDRAWAL,
+                null,
                 null,
                 null,
                 amount,
@@ -288,6 +295,9 @@ public class TransactionService {
         }
 
         // Создаём транзакцию
+        Recipient recipient = accountRepository
+                .findRecipientByAccountId(toAccount.getId());
+
         String publicId = UlidCreator.getUlid().toString();
 
         Transaction transaction = new Transaction(
@@ -299,6 +309,7 @@ public class TransactionService {
                 TransactionType.TRANSFER,
                 inputDTO.method(),
                 inputDTO.recipientIdentifier(),
+                recipient,
                 amount,
                 inputDTO.currency(),
                 TransactionStatus.COMPLETED,

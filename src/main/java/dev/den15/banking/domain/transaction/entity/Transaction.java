@@ -50,6 +50,9 @@ public class Transaction {
     @Column(name = "recipient_identifier", length = 100)
     private String recipientIdentifier;
 
+    @Embedded
+    private Recipient recipient;
+
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
@@ -84,6 +87,7 @@ public class Transaction {
             TransactionType type,
             TransactionMethod method,
             String recipientIdentifier,
+            Recipient recipient,
             BigDecimal amount,
             Currency currency,
             TransactionStatus status,
@@ -98,6 +102,7 @@ public class Transaction {
         this.type = type;
         this.method = method;
         this.recipientIdentifier = recipientIdentifier;
+        this.recipient = recipient;
         this.amount = amount;
         this.currency = currency;
         this.status = status;
@@ -139,6 +144,10 @@ public class Transaction {
 
     public String getRecipientIdentifier() {
         return recipientIdentifier;
+    }
+
+    public Recipient getRecipient() {
+        return recipient;
     }
 
     public BigDecimal getAmount() {

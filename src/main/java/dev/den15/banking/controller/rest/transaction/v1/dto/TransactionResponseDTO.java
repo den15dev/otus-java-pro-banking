@@ -16,6 +16,7 @@ public record TransactionResponseDTO(
         TransactionType type,
         TransactionMethod method,
         String recipientIdentifier,
+        String recipient,
         BigDecimal amount,
         Currency currency,
         TransactionStatus status,
