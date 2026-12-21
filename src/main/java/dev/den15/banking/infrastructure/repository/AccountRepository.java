@@ -17,7 +17,16 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByNumber(String number);
 
 
-    boolean existsByCustomerIdAndCurrency(Long customerId, Currency currency);
+    boolean existsByCustomerIdAndCurrency(
+            Long customerId,
+            Currency currency
+    );
+
+
+    boolean existsByIdAndCustomerId(
+            Long id,
+            Long customerId
+    );
 
 
     @Query(

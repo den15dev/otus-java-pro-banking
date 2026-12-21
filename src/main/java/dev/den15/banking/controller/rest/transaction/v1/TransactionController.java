@@ -151,38 +151,4 @@ public class TransactionController {
                 .status(HttpStatus.CREATED)
                 .body(responseDTO);
     }
-
-/*
-    @Operation(
-            summary = "Просмотр транзакции по её публичному ID"
-    )
-    @GetMapping("/{publicId}")
-    public ResponseEntity<TransactionResponseDTO> show(
-            @AuthenticationPrincipal
-            Jwt jwt,
-            @PathVariable
-            Long publicId
-    ) {
-        Long customerId = jwt.getClaim("customerId");
-
-        if (customerId == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Customer profile required"
-            );
-        }
-    }
-*/
-/*
-    @Operation(
-            summary = "Просмотр транзакций клиента"
-    )
-    @GetMapping()
-    public List<TransactionResponseDTO> index(
-            @AuthenticationPrincipal
-            Jwt jwt
-    ) {
-        // ...
-    }
-*/
 }
