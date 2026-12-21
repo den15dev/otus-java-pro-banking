@@ -1,0 +1,105 @@
+Table users {
+  id bigint [pk, increment, not null]
+  email varchar(254) [unique, not null]
+  password_hash varchar [not null]
+  first_name varchar(100) [not null]
+  middle_name varchar(100) [null]
+  last_name varchar(100) [not null]
+  role varchar(20) [not null, default: 'USER'] // USER, ADMIN
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table customers {
+  id bigint [pk, increment, not null]
+  user_id bigint [unique, not null]
+  phone varchar(20) [unique, not null]
+  address varchar [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Ref: customers.user_id - users.id [update: restrict, delete: restrict]
+
+Table accounts {
+  id bigint [pk, increment, not null]
+  customer_id bigint [not null]
+  number varchar(20) [unique, not null]
+  balance decimal(12,2) [not null, default: '0.0']
+  currency varchar(3) [not null] // RUB, USD, EUR
+  status varchar(20) [not null, default: 'ACTIVE'] // ACTIVE, BLOCKED, CLOSED
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    customer_id [name: 'idx__accounts__customer_id']
+    (customer_id, currency) [unique, name: 'uniq__accounts__customer_id_currency']
+  }
+}
+
+Ref: accounts.customer_id > customers.id [update: restrict, delete: restrict]
+
+Table cards {
+  id bigint [pk, increment, not null]
+  account_id bigint [not null]
+  number varchar(16) [unique, not null]
+  status varchar(20) [not null, default: 'ACTIVE'] // ACTIVE, BLOCKED, EXPIRED, CLOSED
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    account_id [name: 'idx__cards__account_id']
+  }
+}
+
+Ref: cards.account_id > accounts.id [update: restrict, delete: restrict]
+
+Table transactions {
+  id bigint [pk, increment, not null]
+  public_id varchar(26) [unique, not null] // ULID
+  request_hash varchar(64) [not null]
+  idempotency_key uuid [unique, not null]
+  from_account_id bigint [null]
+  to_account_id bigint [null]
+  type varchar(20) [not null] // DEPOSIT, WITHDRAWAL, TRANSFER
+  method varchar(20) [null] // ACCOUNT, CARD, PHONE
+  recipient_identifier varchar(100) [null]
+  recipient_first_name varchar(100) [null]
+  recipient_middle_name varchar(100) [null]
+  recipient_last_name varchar(100) [null]
+  amount decimal(12,2) [not null]
+  currency varchar(3) [not null] // RUB, USD, EUR
+  status varchar(20) [not null] // COMPLETED, DECLINED
+  decline_reason varchar(50) [null] // INSUFFICIENT_FUNDS, ACCOUNT_BLOCKED, ACCOUNT_CLOSED, CURRENCY_MISMATCH, LIMIT_EXCEEDED
+  payment_purpose varchar(140) [null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (from_account_id, created_at)
+      [name: 'idx__transactions__from_account_id_created_at']
+
+    (to_account_id, created_at)
+      [name: 'idx__transactions__to_account_id_created_at']
+  }
+}
+
+Ref: transactions.from_account_id > accounts.id [update: restrict, delete: restrict]
+Ref: transactions.to_account_id > accounts.id [update: restrict, delete: restrict]
+
+Table ledger_entries {
+  id bigint [pk, increment, not null]
+  transaction_id bigint [not null]
+  account_id bigint [not null]
+  amount decimal(12,2) [not null]
+  currency varchar(3) [not null] // RUB, USD, EUR
+  created_at timestamptz [not null]
+
+  indexes {
+    transaction_id [name: 'idx__ledger_entries__transaction_id']
+    (account_id, created_at [desc])
+      [name: 'idx__ledger_entries__account_id_created_at']
+  }
+}
+
+Ref: ledger_entries.transaction_id > transactions.id [update: restrict, delete: restrict]
+Ref: ledger_entries.account_id > accounts.id [update: restrict, delete: restrict]
