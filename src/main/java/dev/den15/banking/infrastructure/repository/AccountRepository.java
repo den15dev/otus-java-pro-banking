@@ -2,7 +2,7 @@ package dev.den15.banking.infrastructure.repository;
 
 import dev.den15.banking.domain.account.entity.Account;
 import dev.den15.banking.domain.common.enums.Currency;
-import dev.den15.banking.domain.transaction.entity.Recipient;
+import dev.den15.banking.domain.transaction.entity.TransactionParty;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -98,7 +98,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
 
     @Query("""
-        SELECT new dev.den15.banking.domain.transaction.entity.Recipient(
+        SELECT new dev.den15.banking.domain.transaction.entity.TransactionParty(
                 u.firstName,
                 u.middleName,
                 u.lastName
@@ -108,7 +108,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
         JOIN c.user u
         WHERE a.id = :accountId
         """)
-    Recipient findRecipientByAccountId(
+    TransactionParty findRecipientByAccountId(
             @Param("accountId") Long accountId
     );
 }

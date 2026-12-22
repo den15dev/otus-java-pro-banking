@@ -23,6 +23,9 @@ public final class TransactionResponseMapper {
                 transaction.getType(),
                 transaction.getMethod(),
                 maskRecipientIdentifier(transaction.getRecipientIdentifier()),
+                transaction.getSender() != null
+                        ? transaction.getSender().getMaskedName()
+                        : null,
                 transaction.getRecipient() != null
                         ? transaction.getRecipient().getMaskedName()
                         : null,

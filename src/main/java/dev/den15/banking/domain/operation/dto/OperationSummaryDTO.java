@@ -11,7 +11,8 @@ public record OperationSummaryDTO(
         TransactionType type,
         BigDecimal amount,
         Currency currency,
-        String recipientName,
+        String sender,
+        String recipient,
         String paymentPurpose,
         Instant createdAt
 ) {}

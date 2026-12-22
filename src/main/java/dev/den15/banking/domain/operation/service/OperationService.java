@@ -119,6 +119,9 @@ public class OperationService {
                 transaction.getType(),
                 entry.getAmount(),
                 entry.getCurrency(),
+                transaction.getSender() != null
+                        ? transaction.getSender().getMaskedName()
+                        : null,
                 transaction.getRecipient() != null
                         ? transaction.getRecipient().getMaskedName()
                         : null,

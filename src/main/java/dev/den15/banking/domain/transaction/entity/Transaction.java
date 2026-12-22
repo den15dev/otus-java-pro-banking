@@ -8,6 +8,7 @@ import dev.den15.banking.domain.transaction.enums.TransactionMethod;
 import dev.den15.banking.domain.transaction.enums.TransactionStatus;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.EmbeddedColumnNaming;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -51,7 +52,12 @@ public class Transaction {
     private String recipientIdentifier;
 
     @Embedded
-    private Recipient recipient;
+    @EmbeddedColumnNaming("sender_%s")
+    private TransactionParty sender;
+
+    @Embedded
+    @EmbeddedColumnNaming("recipient_%s")
+    private TransactionParty recipient;
 
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
@@ -87,7 +93,8 @@ public class Transaction {
             TransactionType type,
             TransactionMethod method,
             String recipientIdentifier,
-            Recipient recipient,
+            TransactionParty sender,
+            TransactionParty recipient,
             BigDecimal amount,
             Currency currency,
             TransactionStatus status,
@@ -102,6 +109,7 @@ public class Transaction {
         this.type = type;
         this.method = method;
         this.recipientIdentifier = recipientIdentifier;
+        this.sender = sender;
         this.recipient = recipient;
         this.amount = amount;
         this.currency = currency;
@@ -146,7 +154,11 @@ public class Transaction {
         return recipientIdentifier;
     }
 
-    public Recipient getRecipient() {
+    public TransactionParty getSender() {
+        return sender;
+    }
+
+    public TransactionParty getRecipient() {
         return recipient;
     }
 

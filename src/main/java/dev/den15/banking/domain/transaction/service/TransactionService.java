@@ -8,7 +8,7 @@ import dev.den15.banking.domain.common.enums.Currency;
 import dev.den15.banking.domain.common.validation.AmountValidator;
 import dev.den15.banking.domain.transaction.dto.TransferInputDTO;
 import dev.den15.banking.domain.transaction.entity.LedgerEntry;
-import dev.den15.banking.domain.transaction.entity.Recipient;
+import dev.den15.banking.domain.transaction.entity.TransactionParty;
 import dev.den15.banking.domain.transaction.entity.Transaction;
 import dev.den15.banking.domain.transaction.enums.TransactionDeclineReason;
 import dev.den15.banking.domain.transaction.enums.TransactionMethod;
@@ -84,9 +84,6 @@ public class TransactionService {
             return existingTransaction;
         }
 
-        Recipient recipient = accountRepository
-                .findRecipientByAccountId(toAccount.getId());
-
         String publicId = UlidCreator.getUlid().toString();
 
         Transaction transaction = new Transaction(
@@ -98,7 +95,8 @@ public class TransactionService {
                 TransactionType.DEPOSIT,
                 null,
                 null,
-                recipient,
+                null,
+                null,
                 amount,
                 currency,
                 TransactionStatus.COMPLETED,
@@ -180,6 +178,7 @@ public class TransactionService {
                 fromAccount,
                 null,
                 TransactionType.WITHDRAWAL,
+                null,
                 null,
                 null,
                 null,
@@ -294,7 +293,10 @@ public class TransactionService {
         }
 
         // Создаём транзакцию
-        Recipient recipient = accountRepository
+        TransactionParty sender = accountRepository
+                .findRecipientByAccountId(fromAccount.getId());
+
+        TransactionParty recipient = accountRepository
                 .findRecipientByAccountId(toAccount.getId());
 
         String publicId = UlidCreator.getUlid().toString();
@@ -308,6 +310,7 @@ public class TransactionService {
                 TransactionType.TRANSFER,
                 inputDTO.method(),
                 inputDTO.recipientIdentifier(),
+                sender,
                 recipient,
                 amount,
                 inputDTO.currency(),
