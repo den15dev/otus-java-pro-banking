@@ -7,6 +7,7 @@ import dev.den15.banking.domain.operation.dto.OperationSummaryDTO;
 import dev.den15.banking.domain.operation.dto.OperationsOutputDTO;
 import dev.den15.banking.domain.operation.enums.OperationDirection;
 import dev.den15.banking.domain.operation.exception.InvalidDateRangeException;
+import dev.den15.banking.domain.operation.exception.OperationNotFoundException;
 import dev.den15.banking.domain.transaction.entity.LedgerEntry;
 import dev.den15.banking.domain.transaction.entity.Transaction;
 import dev.den15.banking.infrastructure.repository.AccountRepository;
@@ -37,6 +38,12 @@ public class OperationService {
     ) {
         this.accountRepository = accountRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
+    }
+
+
+    public LedgerEntry findOperationById(Long id, Long customerId) {
+        return ledgerEntryRepository.findByIdAndAccountCustomerId(id, customerId)
+                .orElseThrow(() -> new OperationNotFoundException(id));
     }
 
 
@@ -125,7 +132,6 @@ public class OperationService {
                 transaction.getRecipient() != null
                         ? transaction.getRecipient().getMaskedName()
                         : null,
-                transaction.getPaymentPurpose(),
                 entry.getCreatedAt()
         );
     }

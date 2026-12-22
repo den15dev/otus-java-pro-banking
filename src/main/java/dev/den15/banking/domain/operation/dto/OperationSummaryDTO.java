@@ -13,6 +13,5 @@ public record OperationSummaryDTO(
         Currency currency,
         String sender,
         String recipient,
-        String paymentPurpose,
         Instant createdAt
 ) {}

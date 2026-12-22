@@ -22,7 +22,7 @@ public final class TransactionResponseMapper {
                         : null,
                 transaction.getType(),
                 transaction.getMethod(),
-                maskRecipientIdentifier(transaction.getRecipientIdentifier()),
+                transaction.getMaskedRecipientIdentifier(),
                 transaction.getSender() != null
                         ? transaction.getSender().getMaskedName()
                         : null,
@@ -36,18 +36,5 @@ public final class TransactionResponseMapper {
                 declineReason != null ? declineReason.getMessage() : null,
                 transaction.getCreatedAt()
         );
-    }
-
-
-    private static String maskRecipientIdentifier(String identifier) {
-        if (identifier == null) {
-            return null;
-        }
-
-        if (identifier.length() <= 4) {
-            return "*";
-        }
-
-        return "*" + identifier.substring(identifier.length() - 4);
     }
 }

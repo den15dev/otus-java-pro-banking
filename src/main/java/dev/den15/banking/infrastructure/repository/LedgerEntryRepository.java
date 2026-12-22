@@ -3,14 +3,23 @@ package dev.den15.banking.infrastructure.repository;
 import dev.den15.banking.domain.transaction.entity.LedgerEntry;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Optional;
 
 public interface LedgerEntryRepository
         extends JpaRepository<LedgerEntry, Long> {
+
+    @EntityGraph(attributePaths = "transaction")
+    Optional<LedgerEntry> findByIdAndAccountCustomerId(
+            Long id,
+            Long customerId
+    );
+
 
     @Query(
         value = """

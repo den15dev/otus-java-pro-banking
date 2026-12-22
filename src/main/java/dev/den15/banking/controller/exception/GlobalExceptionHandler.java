@@ -9,6 +9,7 @@ import dev.den15.banking.domain.common.exception.InvalidAmountException;
 import dev.den15.banking.domain.customer.exception.CustomerNotFoundException;
 import dev.den15.banking.domain.customer.exception.PhoneAlreadyExistsException;
 import dev.den15.banking.domain.operation.exception.InvalidDateRangeException;
+import dev.den15.banking.domain.operation.exception.OperationNotFoundException;
 import dev.den15.banking.domain.transaction.exception.IdempotencyKeyUsedException;
 import dev.den15.banking.domain.transaction.exception.TransactionNotFoundException;
 import dev.den15.banking.domain.transaction.exception.TransferToSameAccountException;
@@ -51,7 +52,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             UserNotFoundException.class,
             CustomerNotFoundException.class,
             AccountNotFoundException.class,
-            TransactionNotFoundException.class
+            TransactionNotFoundException.class,
+            OperationNotFoundException.class
     })
     public ProblemDetail handleNotFound(DomainException ex) {
         return createProblem(HttpStatus.NOT_FOUND, ex);

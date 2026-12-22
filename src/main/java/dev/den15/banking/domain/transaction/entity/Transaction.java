@@ -191,4 +191,19 @@ public class Transaction {
         this.status = TransactionStatus.DECLINED;
         this.declineReason = Objects.requireNonNull(reason);
     }
+
+
+    public String getMaskedRecipientIdentifier() {
+        if (recipientIdentifier == null) {
+            return null;
+        }
+
+        int length = recipientIdentifier.length();
+
+        if (length <= 4) {
+            return "*";
+        }
+
+        return "*" + recipientIdentifier.substring(length - 4);
+    }
 }
