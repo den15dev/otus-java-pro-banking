@@ -39,7 +39,7 @@
 
 ## Схема базы данных
 
-![Схема базы данных](docs/otus_banking_db_scheme.png)
+[![Otus Banking](https://schemasketch.dev/api/public/diagrams/X3oLTAS1nBClySA3H8AEWQ/image.svg)](https://schemasketch.dev/view.html?token=X3oLTAS1nBClySA3H8AEWQ)
 
 ## Тестирование
 
@@ -47,4 +47,4 @@
 
 ## CI/CD
 
-Автоматизирована сборка, тестирование и развёртывание приложения с использованием GitHub Actions и Docker.
+Реализована автоматизированная сборка, тестирование и развёртывание приложения с использованием GitHub Actions и Docker.

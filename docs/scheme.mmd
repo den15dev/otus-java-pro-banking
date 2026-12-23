@@ -1,0 +1,76 @@
+erDiagram
+    users {
+        bigint id PK
+        varchar(254) email UK
+        varchar password_hash
+        varchar(100) first_name
+        varchar(100) middle_name
+        varchar(100) last_name
+        varchar(20) role
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    customers {
+        bigint id PK
+        bigint user_id UK
+        varchar(20) phone UK
+        varchar address
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    accounts {
+        bigint id PK
+        bigint customer_id FK
+        varchar(20) number UK
+        decimal balance "(12,2)"
+        varchar(3) currency
+        varchar(20) status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    cards {
+        bigint id PK
+        bigint account_id FK
+        varchar(16) number UK
+        varchar(20) status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    transactions {
+        bigint id PK
+        varchar(26) public_id UK
+        varchar(64) request_hash
+        uuid idempotency_key UK
+        bigint from_account_id FK
+        bigint to_account_id FK
+        varchar(20) type
+        varchar(20) method
+        varchar(100) recipient_identifier
+        varchar(100) sender_first_name
+        varchar(100) sender_middle_name
+        varchar(100) sender_last_name
+        varchar(100) recipient_first_name
+        varchar(100) recipient_middle_name
+        varchar(100) recipient_last_name
+        decimal amount "(12,2)"
+        varchar(3) currency
+        varchar(20) status
+        varchar(50) decline_reason
+        varchar(140) payment_purpose
+        timestamptz created_at
+    }
+    ledger_entries {
+        bigint id PK
+        bigint transaction_id FK
+        bigint account_id FK
+        decimal amount "(12,2)"
+        varchar(3) currency
+        timestamptz created_at
+    }
+    customers ||--|| users : user_id
+    customers ||--o{ accounts : customer_id
+    accounts ||--o{ cards : account_id
+    accounts ||--o{ transactions : from_account_id
+    accounts ||--o{ transactions : to_account_id
+    transactions ||--o{ ledger_entries : transaction_id
+    accounts ||--o{ ledger_entries : account_id
