@@ -35,7 +35,6 @@
 - OpenAPI / Swagger UI
 - Maven
 - Docker / Docker Compose
-- GitHub Actions
 
 ## Схема базы данных
 
