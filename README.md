@@ -41,9 +41,28 @@
 
 [![Otus Banking](https://schemasketch.dev/api/public/diagrams/X3oLTAS1nBClySA3H8AEWQ/image.svg)](https://schemasketch.dev/view.html?token=X3oLTAS1nBClySA3H8AEWQ)
 
+## Запуск приложения
+
+Для запуска требуется JDK 21, Docker и Docker Compose.
+
+1. Склонируйте репозиторий.
+2. Создайте файл `.env` на основе `.env.example` и при необходимости измените параметры конфигурации. `JWT_SECRET` должен быть не менее 32 байт.
+3. Запуск базы данных:\
+`docker compose up -d`
+4. Запуск приложения:\
+`.\mvnw.cmd spring-boot:run`
+
+Миграции базы данных выполняются автоматически при запуске приложения с помощью Flyway.
+
+После запуска будет доступен Swagger UI:\
+http://localhost:8080/swagger-ui/index.html
+
 ## Тестирование
 
-Реализовано Unit-тестирование следующей бизнес-логики:
+Следующая бизнес-логика покрыта Unit-гестами:
 - сервис для работы с пользователями (UserService),
 - аутентификация и регистрация (AuthService),
-- пополнение, снятие и перевод другому клиенту.
+- пополнение, снятие и перевод денежных средств (TransactionService).
+
+Запуск тестов:\
+`.\mvnw.cmd test`
